@@ -25,6 +25,9 @@ android {
                 storePassword = "upistreamsecret123"
                 keyAlias = "upistream"
                 keyPassword = "upistreamsecret123"
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }

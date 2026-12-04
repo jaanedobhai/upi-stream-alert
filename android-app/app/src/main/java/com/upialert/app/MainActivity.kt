@@ -227,14 +227,19 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
 
-        // Battery Optimization Exemption (Android 16 / ColorOS background reliability)
+        // Battery Optimization Guidance (Opens App Info -> Battery without restricted manifest permission)
         binding.btnAllowBattery.setOnClickListener {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 try {
-                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                         data = Uri.parse("package:$packageName")
                     }
                     startActivity(intent)
+                    Toast.makeText(
+                        this,
+                        "Open Battery usage → Select Unrestricted",
+                        Toast.LENGTH_LONG
+                    ).show()
                 } catch (e: Exception) {
                     startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 }
