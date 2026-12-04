@@ -1,20 +1,27 @@
 package com.upialert.app
 
+import android.Manifest
 import android.app.Dialog
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -32,22 +39,35 @@ class MainActivity : AppCompatActivity() {
     private val donationsList = mutableListOf<DonationModel>()
     private var isSettingsExpanded = false
 
+    private val requestPostNotificationsLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+            if (isNotificationServiceEnabled()) {
+                startListenerService()
+            }
+        }
+
     private val donationReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == UPINotificationListenerService.ACTION_NEW_DONATION) {
-                val username = intent.getStringExtra(UPINotificationListenerService.EXTRA_USERNAME) ?: "Supporter"
-                val amount = intent.getDoubleExtra(UPINotificationListenerService.EXTRA_AMOUNT, 0.0)
-                val app = intent.getStringExtra(UPINotificationListenerService.EXTRA_APP) ?: "UPI"
-                val status = intent.getStringExtra(UPINotificationListenerService.EXTRA_STATUS) ?: "Sent ✅"
+            when (intent?.action) {
+                UPINotificationListenerService.ACTION_NEW_DONATION -> {
+                    val username = intent.getStringExtra(UPINotificationListenerService.EXTRA_USERNAME) ?: "Supporter"
+                    val amount = intent.getDoubleExtra(UPINotificationListenerService.EXTRA_AMOUNT, 0.0)
+                    val app = intent.getStringExtra(UPINotificationListenerService.EXTRA_APP) ?: "UPI"
+                    val status = intent.getStringExtra(UPINotificationListenerService.EXTRA_STATUS) ?: "Sent ✅"
 
-                val donation = DonationModel(
-                    username = username,
-                    amount = amount,
-                    sourceApp = app,
-                    status = status
-                )
-                adapter.addDonation(donation)
-                updateHistoryCount()
+                    val donation = DonationModel(
+                        username = username,
+                        amount = amount,
+                        sourceApp = app,
+                        status = status
+                    )
+                    adapter.addDonation(donation)
+                    updateHistoryCount()
+                    updateDiagnosticsView()
+                }
+                UPINotificationListenerService.ACTION_DIAGNOSTIC_UPDATE -> {
+                    updateDiagnosticsView()
+                }
             }
         }
     }
@@ -61,11 +81,29 @@ class MainActivity : AppCompatActivity() {
         loadPreferences()
         setupListeners()
         loadHistoryFromStorage()
-        startListenerService()
+        requestPostNotificationsIfNeeded()
+        if (isNotificationServiceEnabled()) {
+            startListenerService()
+        }
+    }
+
+    private fun requestPostNotificationsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPostNotificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
 
     private fun startListenerService() {
         try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                NotificationListenerService.requestRebind(
+                    ComponentName(this, UPINotificationListenerService::class.java)
+                )
+            }
             val serviceIntent = Intent(this, UPINotificationListenerService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(serviceIntent)
@@ -80,9 +118,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         checkNotificationPermission()
-        val filter = IntentFilter(UPINotificationListenerService.ACTION_NEW_DONATION)
-        registerReceiver(donationReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        checkBatteryOptimization()
+        updateDiagnosticsView()
+        val filter = IntentFilter().apply {
+            addAction(UPINotificationListenerService.ACTION_NEW_DONATION)
+            addAction(UPINotificationListenerService.ACTION_DIAGNOSTIC_UPDATE)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            donationReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         loadHistoryFromStorage()
+        if (isNotificationServiceEnabled()) {
+            startListenerService()
+        }
     }
 
     override fun onPause() {
@@ -122,17 +173,40 @@ class MainActivity : AppCompatActivity() {
         val isGranted = isNotificationServiceEnabled()
         if (isGranted) {
             binding.cardPermission.visibility = View.GONE
-            binding.tvLiveStatus.text = "Listener Active 🟢"
+            binding.tvLiveStatus.text = if (UPINotificationListenerService.isListenerConnected) {
+                "Listener Active"
+            } else {
+                "Listener Ready"
+            }
             binding.tvLiveStatus.setTextColor(ContextCompat.getColor(this, R.color.primary))
             binding.dotStatus.backgroundTintList = ContextCompat.getColorStateList(this, R.color.primary)
         } else {
             binding.cardPermission.visibility = View.VISIBLE
             binding.tvPermissionStatus.text = "⚠️ Notification Access Required for Live Alerts"
             binding.tvPermissionStatus.setTextColor(ContextCompat.getColor(this, R.color.warning))
-            binding.tvLiveStatus.text = "Listener Inactive ⚠️"
+            binding.tvLiveStatus.text = "Listener Inactive"
             binding.tvLiveStatus.setTextColor(ContextCompat.getColor(this, R.color.warning))
             binding.dotStatus.backgroundTintList = ContextCompat.getColorStateList(this, R.color.warning)
         }
+    }
+
+    private fun checkBatteryOptimization() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            val ignoring = pm.isIgnoringBatteryOptimizations(packageName)
+            binding.cardBatteryPermission.visibility = if (ignoring) View.GONE else View.VISIBLE
+        } else {
+            binding.cardBatteryPermission.visibility = View.GONE
+        }
+    }
+
+    private fun updateDiagnosticsView() {
+        val prefs = getSharedPreferences("upi_alert_prefs", Context.MODE_PRIVATE)
+        val boundText = if (UPINotificationListenerService.isListenerConnected) "Bound ✅" else "Not Bound ⚠️"
+        val diagStatus = prefs.getString("diag_status", "Waiting for UPI notification...")
+        val diagDetail = prefs.getString("diag_detail", "Send a BHIM/UPI payment to verify Android 16 delivery.")
+        binding.tvDiagStatus.text = "Listener ($boundText): $diagStatus"
+        binding.tvDiagDetail.text = diagDetail
     }
 
     private fun isNotificationServiceEnabled(): Boolean {
@@ -153,10 +227,25 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
 
+        // Battery Optimization Exemption (Android 16 / ColorOS background reliability)
+        binding.btnAllowBattery.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                try {
+                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            }
+        }
+
         // Collapsible Accordion Toggle
         binding.headerServerSettings.setOnClickListener {
             isSettingsExpanded = !isSettingsExpanded
             if (isSettingsExpanded) {
+                updateDiagnosticsView()
                 binding.layoutSettingsExpandable.visibility = View.VISIBLE
                 binding.tvSettingsChevron.text = "▲"
             } else {

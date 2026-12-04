@@ -52,7 +52,7 @@
                     android:id="@+id/tvLiveStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Listener Active 🟢"
+                    android:text="Listener Active"
                     android:textColor="@color/primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -103,16 +103,86 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="6dp" />
 
+            <TextView
+                android:id="@+id/tvPermissionHelp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Android 15/16: If blocked, open App Info → ⋮ (top right) → Allow restricted settings."
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:layout_marginBottom="8dp" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnGrantPermission"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
                 android:text="Grant Access in Settings"
+                android:textAllCaps="false"
                 android:textColor="@color/background_dark"
                 android:textStyle="bold"
                 android:textSize="13sp"
                 app:cornerRadius="12dp"
                 app:backgroundTint="@color/primary" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Android 16 Background / Battery Optimization Warning (Hidden when unrestricted) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardBatteryPermission"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/card_bg"
+        app:cardCornerRadius="16dp"
+        app:strokeColor="@color/warning"
+        app:strokeWidth="1dp"
+        app:cardElevation="0dp"
+        android:layout_marginBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚡ Allow Unrestricted Background Activity"
+                android:textColor="@color/warning"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="4dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Required on Android 16 so BHIM UPI notifications keep firing while screen is off or gaming."
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:layout_marginBottom="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAllowBattery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="42dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:text="Allow Unrestricted Battery"
+                android:textAllCaps="false"
+                android:textColor="@color/background_dark"
+                android:textStyle="bold"
+                android:textSize="13sp"
+                app:cornerRadius="12dp"
+                app:backgroundTint="@color/warning" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -151,9 +221,17 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnQuickTest"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
                     android:layout_weight="1"
                     android:text="⚡ Quick (₹100)"
+                    android:textAllCaps="false"
                     android:textColor="@color/background_dark"
                     android:textStyle="bold"
                     android:textSize="13sp"
@@ -164,9 +242,17 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCustomTest"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1.2"
-                    android:text="🎨 Custom Alert..."
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
+                    android:layout_weight="1.15"
+                    android:text="🎨 Custom Alert"
+                    android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textStyle="bold"
                     android:textSize="13sp"
@@ -298,6 +384,8 @@
                     app:boxCornerRadiusBottomEnd="10dp"
                     app:boxBackgroundColor="@color/card_elevated"
                     app:boxStrokeWidth="1dp"
+                    app:endIconMode="password_toggle"
+                    app:endIconTint="@color/text_secondary"
                     android:layout_marginBottom="12dp">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -314,19 +402,53 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="12dp">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSaveConfig"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="44dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp"
                         android:layout_weight="1"
                         android:text="Save Settings"
+                        android:textAllCaps="false"
                         android:textColor="@color/background_dark"
                         android:textStyle="bold"
                         android:textSize="13sp"
                         app:cornerRadius="10dp"
                         app:backgroundTint="@color/primary" />
+                </LinearLayout>
+
+                <!-- Android 16 Listener Diagnostics Box -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_pill_chip"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:id="@+id/tvDiagStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Listener Diagnostics: Waiting..."
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDiagDetail"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Send a BHIM/UPI notification to verify Android 16 delivery."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:layout_marginTop="2dp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

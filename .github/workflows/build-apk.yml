@@ -36,15 +36,15 @@ jobs:
           -storepass upistreamsecret123 \
           -keypass upistreamsecret123
 
-    - name: Build Signed APKs with Gradle Wrapper
+    - name: Build Signed Release APK with Gradle Wrapper
       working-directory: android-app
       run: |
         gradle wrapper --gradle-version 8.6
-        ./gradlew assembleDebug --stacktrace
+        ./gradlew assembleRelease --stacktrace
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
       with:
         name: UPI-StreamAlert-signed-apk
-        path: android-app/app/build/outputs/apk/debug/app-debug.apk
+        path: android-app/app/build/outputs/apk/release/app-release.apk
         retention-days: 30

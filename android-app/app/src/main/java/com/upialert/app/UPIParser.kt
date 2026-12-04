@@ -1,5 +1,6 @@
 package com.upialert.app
 
+import java.util.Locale
 import java.util.regex.Pattern
 
 object UPIParser {
@@ -19,13 +20,24 @@ object UPIParser {
     const val PKG_CRED = "com.dreamplug.androidapp"
 
     fun parseNotification(packageName: String, title: String?, text: String?): ParseResult? {
-        val combined = "${title ?: ""} ${text ?: ""}".trim()
+        val combined = "${title ?: ""} ${text ?: ""}".replace(Regex("\\s+"), " ").trim()
         if (combined.isEmpty()) return null
 
-        // Ignore outgoing / debit / request messages
-        val lower = combined.toLowerCase()
-        if (lower.contains("paid to") || lower.contains("debited from") || lower.contains("sent to") || 
-            lower.contains("requested money") || lower.contains("payment request") || lower.contains("bill due")) {
+        val lower = combined.lowercase(Locale.ROOT)
+
+        // Always ignore payment requests, autopay mandates, and due reminders
+        if (lower.contains("requested money") || lower.contains("payment request") ||
+            lower.contains("collect request") || lower.contains("requested ₹") ||
+            lower.contains("requested rs") || lower.contains("requested inr") ||
+            lower.contains("bill due") || lower.contains("autopay")) {
+            return null
+        }
+
+        // Ignore outgoing / debit messages unless explicit incoming credit/received keyword is present
+        val hasIncomingKeyword = lower.contains("received") || lower.contains("credited") ||
+            lower.contains("sent you") || lower.contains("paid you")
+        if ((lower.contains("paid to") || lower.contains("debited from") || lower.contains("debited with") ||
+             lower.contains("sent to") || lower.contains("transferred to")) && !hasIncomingKeyword) {
             return null
         }
 
@@ -50,13 +62,19 @@ object UPIParser {
     }
 
     /**
-     * BHIM:
+     * BHIM (Classic & BHIM 3.0):
      * - "Received INR 100.00 in your State Bank Of India account(XX0614) from RAJUALIKHAN (rjkhan@upi). For further details..."
-     * - "Received Rs. 500.00 from RAJUALIKHAN"
+     * - "Received payment of ₹100.00 from RAHUL"
+     * - "₹100.00 received from RAHUL via UPI"
+     * - "You received ₹100 from RAHUL"
+     * - "Received Rs. 500.00 From: RAJUALIKHAN"
      */
     private fun parseBHIM(combined: String): ParseResult? {
-        // Pattern: Received (INR|₹|Rs) (amount) in your ... from (NAME) ((VPA))
-        val p1 = Pattern.compile("(?:received|credited)\\s*(?:INR|₹|Rs\\.?)\\s*([0-9,.]+).*?\\s+from\\s+([A-Za-z0-9\\s_]+?)(?:\\s*\\(|\\.|\\s+on|\\s+via|\\s*$)", Pattern.CASE_INSENSITIVE)
+        // Pattern 1: Received/credited [payment of/with/by] (INR|₹|Rs) (amount) ... from[:] (NAME)
+        val p1 = Pattern.compile(
+            "(?:received|credited)\\s+(?:payment\\s+of\\s+|an\\s+amount\\s+of\\s+|with\\s+|by\\s+)?(?:INR|₹|Rs\\.?)\\s*([0-9,]+(?:\\.[0-9]{1,2})?).*?\\s+from:?\\s+([A-Za-z0-9\\s_.\\-]+?)(?:\\s*\\(|\\.\\s|\\.\\.\\.|\\.\\s*$|\\s+on\\s|\\s+via\\s|\\s+in\\s|\\s+for\\s|\\s*$)",
+            Pattern.CASE_INSENSITIVE
+        )
         val m1 = p1.matcher(combined)
         if (m1.find()) {
             val amount = cleanAmount(m1.group(1)) ?: return null
@@ -64,12 +82,27 @@ object UPIParser {
             return ParseResult(username = user, amount = amount)
         }
 
-        // Pattern: (NAME) sent you (INR|₹|Rs) (amount)
-        val p2 = Pattern.compile("([A-Za-z0-9\\s_]+?)\\s+sent you\\s*(?:INR|₹|Rs\\.?)\\s*([0-9,.]+)", Pattern.CASE_INSENSITIVE)
+        // Pattern 2: (INR|₹|Rs) (amount) [has been] received/credited ... from[:] (NAME)
+        val p2 = Pattern.compile(
+            "(?:INR|₹|Rs\\.?)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s*(?:has\\s+been\\s+)?(?:received|credited).*?\\s+from:?\\s+([A-Za-z0-9\\s_.\\-]+?)(?:\\s*\\(|\\.\\s|\\.\\.\\.|\\.\\s*$|\\s+on\\s|\\s+via\\s|\\s*$)",
+            Pattern.CASE_INSENSITIVE
+        )
         val m2 = p2.matcher(combined)
         if (m2.find()) {
-            val user = cleanName(m2.group(1))
-            val amount = cleanAmount(m2.group(2)) ?: return null
+            val amount = cleanAmount(m2.group(1)) ?: return null
+            val user = cleanName(m2.group(2))
+            return ParseResult(username = user, amount = amount)
+        }
+
+        // Pattern 3: (NAME) sent you / paid you (INR|₹|Rs) (amount)
+        val p3 = Pattern.compile(
+            "([A-Za-z0-9\\s_.\\-]+?)\\s+(?:sent\\s+you|paid\\s+you|has\\s+sent\\s+you)\\s*(?:INR|₹|Rs\\.?)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)",
+            Pattern.CASE_INSENSITIVE
+        )
+        val m3 = p3.matcher(combined)
+        if (m3.find()) {
+            val user = cleanName(m3.group(1))
+            val amount = cleanAmount(m3.group(2)) ?: return null
             return ParseResult(username = user, amount = amount)
         }
 
@@ -139,8 +172,10 @@ object UPIParser {
      * Generic UPI & Bank SMS Fallback
      */
     fun parseGenericUPI(text: String): ParseResult? {
-        val lower = text.toLowerCase()
-        if (!lower.contains("credited") && !lower.contains("received") && !lower.contains("sent you")) {
+        val lower = text.lowercase(Locale.ROOT)
+        if (!lower.contains("credited") && !lower.contains("received") &&
+            !lower.contains("sent you") && !lower.contains("paid you") &&
+            !lower.contains("money added")) {
             return null
         }
 
@@ -153,14 +188,15 @@ object UPIParser {
 
         // Try extracting sender
         var username = "UPI Supporter"
-        val fromPattern = Pattern.compile("(?:from|by)\\s+([A-Za-z0-9\\s]{2,30}?)(?:\\s*\\(|\\s+on|\\s+via|\\s+ref|\\s+UPI|\\.|$)", Pattern.CASE_INSENSITIVE)
+        val fromPattern = Pattern.compile("(?:from|by):?\\s+([A-Za-z0-9\\s_.\\-]{2,35}?)(?:\\s*\\(|\\s+on\\s|\\s+via\\s|\\s+ref|\\s+UPI|\\.\\s|\\.\\.\\.|\\.\\s*$|$)", Pattern.CASE_INSENSITIVE)
         val fromMatcher = fromPattern.matcher(text)
         if (fromMatcher.find()) {
             val candidate = cleanName(fromMatcher.group(1))
-            if (candidate.isNotEmpty() && candidate.length > 2 && 
-                !candidate.toLowerCase().contains("bank") && 
-                !candidate.toLowerCase().contains("account") &&
-                !candidate.toLowerCase().contains("state bank")) {
+            val candidateLower = candidate.lowercase(Locale.ROOT)
+            if (candidate.isNotEmpty() && candidate.length > 1 &&
+                !candidateLower.contains("bank") &&
+                !candidateLower.contains("account") &&
+                !candidateLower.contains("state bank")) {
                 username = candidate
             }
         }

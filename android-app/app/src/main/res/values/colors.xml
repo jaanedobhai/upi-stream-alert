@@ -16,4 +16,5 @@
     <color name="error">#FF453A</color> <!-- Apple Red -->
     <color name="warning">#FF9F0A</color> <!-- Apple Orange -->
     <color name="chip_bg">#21262D</color>
+    <color name="ic_launcher_bg">#06140C</color>
 </resources>
