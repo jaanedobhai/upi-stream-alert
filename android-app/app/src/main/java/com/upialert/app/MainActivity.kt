@@ -1,5 +1,6 @@
 package com.upialert.app
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.app.Dialog
 import android.content.BroadcastReceiver
@@ -16,15 +17,22 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.animation.PathInterpolator
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
@@ -38,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: DonationAdapter
     private val donationsList = mutableListOf<DonationModel>()
     private var isSettingsExpanded = false
+    private val appleEaseOut = PathInterpolator(0.23f, 1f, 0.32f, 1f)
 
     private val requestPostNotificationsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
@@ -74,9 +83,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        applyEdgeToEdgeInsets()
         setupRecyclerView()
         loadPreferences()
         setupListeners()
@@ -84,6 +100,55 @@ class MainActivity : AppCompatActivity() {
         requestPostNotificationsIfNeeded()
         if (isNotificationServiceEnabled()) {
             startListenerService()
+        }
+    }
+
+    private fun applyEdgeToEdgeInsets() {
+        val density = resources.displayMetrics.density
+        val basePaddingH = (18 * density).toInt()
+        val basePaddingTop = (14 * density).toInt()
+        val basePaddingBottom = (18 * density).toInt()
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootScroll) { _, insets ->
+            val sysBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            )
+            binding.rootContent.setPadding(
+                basePaddingH + sysBars.left,
+                basePaddingTop + sysBars.top,
+                basePaddingH + sysBars.right,
+                basePaddingBottom + sysBars.bottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.rootScroll)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun applyApplePressFeedback(view: View) {
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    v.animate()
+                        .scaleX(0.97f)
+                        .scaleY(0.97f)
+                        .alpha(0.92f)
+                        .setDuration(110L)
+                        .setInterpolator(appleEaseOut)
+                        .start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .alpha(1f)
+                        .setDuration(160L)
+                        .setInterpolator(appleEaseOut)
+                        .start()
+                }
+            }
+            false
         }
     }
 
@@ -221,7 +286,56 @@ class MainActivity : AppCompatActivity() {
         binding.etApiToken.setText(prefs.getString("api_token", "upi_stream_secret_123"))
     }
 
+    private fun toggleSettingsAccordion(expand: Boolean) {
+        isSettingsExpanded = expand
+        binding.tvSettingsChevron.animate()
+            .rotation(if (expand) 180f else 0f)
+            .setDuration(200L)
+            .setInterpolator(appleEaseOut)
+            .start()
+
+        val panel = binding.layoutSettingsExpandable
+        panel.animate().cancel()
+        if (expand) {
+            updateDiagnosticsView()
+            panel.alpha = 0f
+            panel.scaleX = 0.98f
+            panel.scaleY = 0.98f
+            panel.translationY = -14f
+            panel.visibility = View.VISIBLE
+            panel.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setDuration(200L)
+                .setInterpolator(appleEaseOut)
+                .start()
+        } else {
+            panel.animate()
+                .alpha(0f)
+                .scaleX(0.98f)
+                .scaleY(0.98f)
+                .translationY(-8f)
+                .setDuration(150L)
+                .setInterpolator(appleEaseOut)
+                .withEndAction {
+                    if (!isSettingsExpanded) {
+                        panel.visibility = View.GONE
+                    }
+                }
+                .start()
+        }
+    }
+
     private fun setupListeners() {
+        applyApplePressFeedback(binding.btnGrantPermission)
+        applyApplePressFeedback(binding.btnAllowBattery)
+        applyApplePressFeedback(binding.btnQuickTest)
+        applyApplePressFeedback(binding.btnCustomTest)
+        applyApplePressFeedback(binding.btnSaveConfig)
+        applyApplePressFeedback(binding.headerServerSettings)
+
         // Permission Action
         binding.btnGrantPermission.setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -248,15 +362,7 @@ class MainActivity : AppCompatActivity() {
 
         // Collapsible Accordion Toggle
         binding.headerServerSettings.setOnClickListener {
-            isSettingsExpanded = !isSettingsExpanded
-            if (isSettingsExpanded) {
-                updateDiagnosticsView()
-                binding.layoutSettingsExpandable.visibility = View.VISIBLE
-                binding.tvSettingsChevron.text = "▲"
-            } else {
-                binding.layoutSettingsExpandable.visibility = View.GONE
-                binding.tvSettingsChevron.text = "▼"
-            }
+            toggleSettingsAccordion(!isSettingsExpanded)
         }
 
         // Save Settings Action
@@ -271,10 +377,7 @@ class MainActivity : AppCompatActivity() {
                 .apply()
 
             Toast.makeText(this, "Settings Saved! ✅", Toast.LENGTH_SHORT).show()
-            // Collapse after saving
-            binding.layoutSettingsExpandable.visibility = View.GONE
-            binding.tvSettingsChevron.text = "▼"
-            isSettingsExpanded = false
+            toggleSettingsAccordion(false)
         }
 
         // Quick Test Alert (₹100)
@@ -308,17 +411,25 @@ class MainActivity : AppCompatActivity() {
     private fun showCustomTestAlertDialog() {
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(R.layout.dialog_custom_test_alert)
+        val contentView = layoutInflater.inflate(R.layout.dialog_custom_test_alert, null)
+        dialog.setContentView(contentView)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val dialogWidth = (resources.displayMetrics.widthPixels * 0.92).toInt()
         dialog.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
+            dialogWidth,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
+
+        // Centered modal entrance starting from scale 0.95 (never scale(0))
+        contentView.alpha = 0f
+        contentView.scaleX = 0.95f
+        contentView.scaleY = 0.95f
 
         val etName = dialog.findViewById<TextInputEditText>(R.id.etCustomName)
         val etAmount = dialog.findViewById<TextInputEditText>(R.id.etCustomAmount)
         val btnClose = dialog.findViewById<TextView>(R.id.btnDialogClose)
         val btnSend = dialog.findViewById<MaterialButton>(R.id.btnSendCustomAlert)
+        applyApplePressFeedback(btnSend)
 
         // Amount Chips
         val chip10 = dialog.findViewById<TextView>(R.id.chipAmount10)
@@ -378,6 +489,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         dialog.show()
+        contentView.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(220L)
+            .setInterpolator(appleEaseOut)
+            .start()
     }
 
     private fun fireTestAlert(username: String, amount: Double, sourceApp: String) {

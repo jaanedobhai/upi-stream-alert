@@ -1,526 +1,539 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background_dark"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:overScrollMode="ifContentScrolls">
 
-    <!-- Top App Navigation Header (Apple Style) -->
     <LinearLayout
+        android:id="@+id/rootContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="16dp">
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="18dp">
 
+        <!-- Top App Navigation Header (Cupertino Style) -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="20dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="UPI StreamAlert"
-                android:textColor="@color/text_primary"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:letterSpacing="-0.02" />
-
-            <!-- Subtitle Active Status Pill -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="2dp">
-
-                <View
-                    android:id="@+id/dotStatus"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_avatar_circle"
-                    android:backgroundTint="@color/primary"
-                    android:layout_marginEnd="6dp" />
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/tvLiveStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Listener Active"
-                    android:textColor="@color/primary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Currency Badge -->
-        <TextView
-            android:id="@+id/tvCurrencyBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_amount_pill"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
-            android:text="₹ INR"
-            android:textColor="@color/primary"
-            android:textStyle="bold"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Notification Permission Card (Shown if permission needed) -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardPermission"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/card_bg"
-        app:cardCornerRadius="16dp"
-        app:strokeColor="@color/warning"
-        app:strokeWidth="1dp"
-        app:cardElevation="0dp"
-        android:layout_marginBottom="12dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
-
-            <TextView
-                android:id="@+id/tvPermissionStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⚠️ Notification Access Required"
-                android:textColor="@color/warning"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="6dp" />
-
-            <TextView
-                android:id="@+id/tvPermissionHelp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Android 15/16: If blocked, open App Info → ⋮ (top right) → Allow restricted settings."
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
-                android:layout_marginBottom="8dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnGrantPermission"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="44dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
-                android:text="Grant Access in Settings"
-                android:textAllCaps="false"
-                android:textColor="@color/background_dark"
-                android:textStyle="bold"
-                android:textSize="13sp"
-                app:cornerRadius="12dp"
-                app:backgroundTint="@color/primary" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Android 16 Background / Battery Optimization Warning (Hidden when unrestricted) -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardBatteryPermission"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:cardBackgroundColor="@color/card_bg"
-        app:cardCornerRadius="16dp"
-        app:strokeColor="@color/warning"
-        app:strokeWidth="1dp"
-        app:cardElevation="0dp"
-        android:layout_marginBottom="12dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⚡ Allow Unrestricted Background Activity"
-                android:textColor="@color/warning"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="4dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Required on Android 16 so BHIM UPI notifications keep firing while screen is off or gaming."
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
-                android:layout_marginBottom="8dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAllowBattery"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="42dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
-                android:text="Allow Unrestricted Battery"
-                android:textAllCaps="false"
-                android:textColor="@color/background_dark"
-                android:textStyle="bold"
-                android:textSize="13sp"
-                app:cornerRadius="12dp"
-                app:backgroundTint="@color/warning" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Quick Action Card (Custom & Instant Test Alerts) -->
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/card_bg"
-        app:cardCornerRadius="18dp"
-        app:strokeColor="@color/border_subtle"
-        app:strokeWidth="1dp"
-        app:cardElevation="0dp"
-        android:layout_marginBottom="12dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="TEST ALERTS"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.08"
-                android:layout_marginBottom="10dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnQuickTest"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:layout_weight="1"
-                    android:text="⚡ Quick (₹100)"
-                    android:textAllCaps="false"
-                    android:textColor="@color/background_dark"
-                    android:textStyle="bold"
-                    android:textSize="13sp"
-                    android:layout_marginEnd="6dp"
-                    app:cornerRadius="12dp"
-                    app:backgroundTint="@color/primary" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnCustomTest"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:layout_weight="1.15"
-                    android:text="🎨 Custom Alert"
-                    android:textAllCaps="false"
+                    android:text="UPI StreamAlert"
                     android:textColor="@color/text_primary"
+                    android:textSize="24sp"
                     android:textStyle="bold"
-                    android:textSize="13sp"
-                    android:layout_marginStart="6dp"
-                    app:cornerRadius="12dp"
-                    app:strokeColor="@color/border_subtle"
-                    app:strokeWidth="1dp"
-                    app:backgroundTint="@color/card_elevated" />
-            </LinearLayout>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+                    android:letterSpacing="-0.025" />
 
-    <!-- Collapsible Relay Server & Advanced Settings Accordion -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardServerSettings"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/card_bg"
-        app:cardCornerRadius="18dp"
-        app:strokeColor="@color/border_subtle"
-        app:strokeWidth="1dp"
-        app:cardElevation="0dp"
-        android:layout_marginBottom="14dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <!-- Collapsible Header (Always Visible) -->
-            <LinearLayout
-                android:id="@+id/headerServerSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="16dp"
-                android:background="?attr/selectableItemBackground">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="⚙️ Relay Server &amp; Cloud Settings"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <!-- Chevron Icon Indicator -->
-                <TextView
-                    android:id="@+id/tvSettingsChevron"
+                <!-- Subtitle Active Status Pill -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="▼"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    android:padding="4dp" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="4dp">
+
+                    <View
+                        android:id="@+id/dotStatus"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_avatar_circle"
+                        android:backgroundTint="@color/primary"
+                        android:layout_marginEnd="7dp" />
+
+                    <TextView
+                        android:id="@+id/tvLiveStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Listener Active"
+                        android:textColor="@color/primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- Collapsible Expandable Content (Default GONE) -->
+            <!-- Currency Badge -->
+            <TextView
+                android:id="@+id/tvCurrencyBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_amount_pill"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="₹ INR"
+                android:textColor="@color/primary"
+                android:textStyle="bold"
+                android:textSize="12sp"
+                android:letterSpacing="0.02" />
+        </LinearLayout>
+
+        <!-- Notification Permission Card (Shown if permission needed) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPermission"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/card_bg"
+            app:cardCornerRadius="22dp"
+            app:strokeColor="@color/warning"
+            app:strokeWidth="1dp"
+            app:cardElevation="0dp"
+            android:layout_marginBottom="14dp">
+
             <LinearLayout
-                android:id="@+id/layoutSettingsExpandable"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="16dp"
-                android:visibility="gone">
+                android:padding="16dp">
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="@color/border_subtle"
+                <TextView
+                    android:id="@+id/tvPermissionStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⚠️ Notification Access Required"
+                    android:textColor="@color/warning"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:id="@+id/tvPermissionHelp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Android 15/16: If blocked, open App Info → ⋮ (top right) → Allow restricted settings."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp"
                     android:layout_marginBottom="12dp" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGrantPermission"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Grant Access in Settings"
+                    android:textAllCaps="false"
+                    android:textColor="@color/background_dark"
+                    android:textStyle="bold"
+                    android:textSize="14sp"
+                    app:cornerRadius="24dp"
+                    app:backgroundTint="@color/primary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Android 16 Background / Battery Optimization Warning (Hidden when unrestricted) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardBatteryPermission"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/card_bg"
+            app:cardCornerRadius="22dp"
+            app:strokeColor="@color/warning"
+            app:strokeWidth="1dp"
+            app:cardElevation="0dp"
+            android:layout_marginBottom="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CLOUD RELAY ENDPOINT"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:text="⚡ Allow Unrestricted Background Activity"
+                    android:textColor="@color/warning"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.08"
-                    android:layout_marginBottom="6dp" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColorHint="@color/text_secondary"
-                    app:boxStrokeColor="@color/primary"
-                    app:boxCornerRadiusTopStart="10dp"
-                    app:boxCornerRadiusTopEnd="10dp"
-                    app:boxCornerRadiusBottomStart="10dp"
-                    app:boxCornerRadiusBottomEnd="10dp"
-                    app:boxBackgroundColor="@color/card_elevated"
-                    app:boxStrokeWidth="1dp"
-                    android:layout_marginBottom="10dp">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etServerUrl"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Cloud Relay Endpoint"
-                        android:text="https://ntfy.sh/upi_alert_jaanedobhai_live"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:inputType="textUri" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_marginBottom="4dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="AUTH TOKEN (OPTIONAL)"
+                    android:text="Required on Android 16 so BHIM UPI alerts keep firing while screen is off or gaming."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginBottom="12dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAllowBattery"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Allow Unrestricted Battery"
+                    android:textAllCaps="false"
+                    android:textColor="@color/background_dark"
+                    android:textStyle="bold"
+                    android:textSize="14sp"
+                    app:cornerRadius="24dp"
+                    app:backgroundTint="@color/warning" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Quick Action Card (Symmetric Apple-Style Pill Buttons) -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/card_bg"
+            app:cardCornerRadius="22dp"
+            app:strokeColor="@color/border_subtle"
+            app:strokeWidth="1dp"
+            app:cardElevation="0dp"
+            android:layout_marginBottom="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="TEST ALERTS"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.08"
-                    android:layout_marginBottom="6dp" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColorHint="@color/text_secondary"
-                    app:boxStrokeColor="@color/primary"
-                    app:boxCornerRadiusTopStart="10dp"
-                    app:boxCornerRadiusTopEnd="10dp"
-                    app:boxCornerRadiusBottomStart="10dp"
-                    app:boxCornerRadiusBottomEnd="10dp"
-                    app:boxBackgroundColor="@color/card_elevated"
-                    app:boxStrokeWidth="1dp"
-                    app:endIconMode="password_toggle"
-                    app:endIconTint="@color/text_secondary"
-                    android:layout_marginBottom="12dp">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etApiToken"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="API Secret Token"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:text="upi_stream_secret_123"
-                        android:inputType="textPassword" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:letterSpacing="0.09"
+                    android:layout_marginBottom="12dp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginBottom="12dp">
+                    android:gravity="center_vertical">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnQuickTest"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:text="⚡ Quick ₹100"
+                        android:textAllCaps="false"
+                        android:textColor="@color/background_dark"
+                        android:textStyle="bold"
+                        android:textSize="14sp"
+                        android:layout_marginEnd="5dp"
+                        app:cornerRadius="26dp"
+                        app:backgroundTint="@color/primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCustomTest"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:text="🎨 Custom"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:textSize="14sp"
+                        android:layout_marginStart="5dp"
+                        app:cornerRadius="26dp"
+                        app:strokeColor="@color/border_subtle"
+                        app:strokeWidth="1dp"
+                        app:backgroundTint="@color/card_elevated" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Collapsible Relay Server & Advanced Settings Accordion -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardServerSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/card_bg"
+            app:cardCornerRadius="22dp"
+            app:strokeColor="@color/border_subtle"
+            app:strokeWidth="1dp"
+            app:cardElevation="0dp"
+            android:layout_marginBottom="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Collapsible Header (Always Visible) -->
+                <LinearLayout
+                    android:id="@+id/headerServerSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="16dp"
+                    android:background="?attr/selectableItemBackground">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="⚙️  Relay Server &amp; Cloud Settings"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <!-- Smooth Animated Chevron Indicator -->
+                    <TextView
+                        android:id="@+id/tvSettingsChevron"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="⌄"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="4dp" />
+                </LinearLayout>
+
+                <!-- Collapsible Expandable Content (Default GONE) -->
+                <LinearLayout
+                    android:id="@+id/layoutSettingsExpandable"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="16dp"
+                    android:visibility="gone">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/border_subtle"
+                        android:layout_marginBottom="14dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="CLOUD RELAY ENDPOINT"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.08"
+                        android:layout_marginBottom="6dp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColorHint="@color/text_secondary"
+                        app:boxStrokeColor="@color/primary"
+                        app:boxCornerRadiusTopStart="16dp"
+                        app:boxCornerRadiusTopEnd="16dp"
+                        app:boxCornerRadiusBottomStart="16dp"
+                        app:boxCornerRadiusBottomEnd="16dp"
+                        app:boxBackgroundColor="@color/card_elevated"
+                        app:boxStrokeWidth="1dp"
+                        android:layout_marginBottom="12dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etServerUrl"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Cloud Relay Endpoint"
+                            android:text="https://ntfy.sh/upi_alert_jaanedobhai_live"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:inputType="textUri" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="AUTH TOKEN (OPTIONAL)"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.08"
+                        android:layout_marginBottom="6dp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColorHint="@color/text_secondary"
+                        app:boxStrokeColor="@color/primary"
+                        app:boxCornerRadiusTopStart="16dp"
+                        app:boxCornerRadiusTopEnd="16dp"
+                        app:boxCornerRadiusBottomStart="16dp"
+                        app:boxCornerRadiusBottomEnd="16dp"
+                        app:boxBackgroundColor="@color/card_elevated"
+                        app:boxStrokeWidth="1dp"
+                        app:endIconMode="password_toggle"
+                        app:endIconTint="@color/text_secondary"
+                        android:layout_marginBottom="14dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etApiToken"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="API Secret Token"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:text="upi_stream_secret_123"
+                            android:inputType="textPassword" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSaveConfig"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:minHeight="44dp"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:paddingTop="10dp"
-                        android:paddingBottom="10dp"
-                        android:layout_weight="1"
                         android:text="Save Settings"
                         android:textAllCaps="false"
                         android:textColor="@color/background_dark"
                         android:textStyle="bold"
-                        android:textSize="13sp"
-                        app:cornerRadius="10dp"
+                        android:textSize="14sp"
+                        android:layout_marginBottom="12dp"
+                        app:cornerRadius="24dp"
                         app:backgroundTint="@color/primary" />
-                </LinearLayout>
 
-                <!-- Android 16 Listener Diagnostics Box -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_pill_chip"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:id="@+id/tvDiagStatus"
-                        android:layout_width="wrap_content"
+                    <!-- Android 16 Listener Diagnostics Box -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Listener Diagnostics: Waiting..."
-                        android:textColor="@color/text_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_pill_chip"
+                        android:padding="12dp">
 
-                    <TextView
-                        android:id="@+id/tvDiagDetail"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Send a BHIM/UPI notification to verify Android 16 delivery."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:layout_marginTop="2dp" />
+                        <TextView
+                            android:id="@+id/tvDiagStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Listener Diagnostics: Waiting..."
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvDiagDetail"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Send a BHIM/UPI notification to verify Android 16 delivery."
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:lineSpacingExtra="2dp"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Persistent Alert History Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Alert History"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:letterSpacing="-0.015" />
+
+            <TextView
+                android:id="@+id/tvHistoryCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_chip"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="0"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:layout_marginStart="8dp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/btnClearHistory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Clear History"
+                android:textColor="@color/error"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:paddingStart="10dp"
+                android:paddingEnd="6dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
-    <!-- Persistent Alert History Header -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="8dp">
-
+        <!-- Empty State View -->
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/tvEmptyHistory"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Alert History"
-            android:textColor="@color/text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvHistoryCount"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_pill_chip"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:text="0"
+            android:gravity="center"
+            android:paddingTop="44dp"
+            android:paddingBottom="44dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:lineSpacingExtra="3dp"
+            android:text="No alerts received yet.\nIncoming UPI payments and test alerts will appear here."
             android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:layout_marginStart="8dp" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/btnClearHistory"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Clear History"
-            android:textColor="@color/error"
             android:textSize="13sp"
-            android:textStyle="bold"
-            android:padding="6dp"
-            android:background="?attr/selectableItemBackground" />
+            android:visibility="gone" />
+
+        <!-- RecyclerView for Persistent Alert History -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDonationLogs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false"
+            android:clipToPadding="false"
+            tools:listitem="@layout/item_donation_log" />
+
     </LinearLayout>
-
-    <!-- Empty State View -->
-    <TextView
-        android:id="@+id/tvEmptyHistory"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="32dp"
-        android:text="No alerts received yet.\nIncoming UPI payments and test alerts will appear here."
-        android:textColor="@color/text_secondary"
-        android:textSize="13sp"
-        android:visibility="gone" />
-
-    <!-- RecyclerView for Persistent Alert History -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvDonationLogs"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        tools:listitem="@layout/item_donation_log" />
-
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>

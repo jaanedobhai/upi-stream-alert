@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Apple-inspired Slate & Vibrant Palette -->
-    <color name="primary">#30D158</color> <!-- Apple Green -->
+    <!-- Apple Cupertino OLED & Vibrant Accent Palette -->
+    <color name="primary">#30D158</color> <!-- Apple System Green -->
     <color name="primary_dark">#248A3D</color>
     <color name="accent">#FFD60A</color> <!-- Apple Gold -->
     <color name="indigo_accent">#5E5CE6</color> <!-- Apple Indigo -->
-    <color name="background_dark">#0D1117</color> <!-- Deep Slate Background -->
-    <color name="card_bg">#161B22</color> <!-- Cupertino Elevated Card -->
-    <color name="card_elevated">#21262D</color> <!-- Elevated Section -->
-    <color name="border_subtle">#30363D</color> <!-- Subtle Border Stroke -->
-    <color name="text_primary">#F0F6FC</color> <!-- Pure Crisp White -->
-    <color name="text_secondary">#8B949E</color> <!-- Muted Slate Gray -->
-    <color name="text_tertiary">#6E7681</color>
+    <color name="background_dark">#090C10</color> <!-- Deep Apple OLED Slate -->
+    <color name="card_bg">#12171F</color> <!-- Elevated Cupertino Card -->
+    <color name="card_elevated">#1B222D</color> <!-- Elevated Button/Field Surface -->
+    <color name="border_subtle">#27303F</color> <!-- Clean Hairline Stroke -->
+    <color name="text_primary">#F5F8FC</color> <!-- Crisp White -->
+    <color name="text_secondary">#8E98A8</color> <!-- Cupertino Muted Gray -->
+    <color name="text_tertiary">#636D7D</color>
     <color name="success">#30D158</color>
-    <color name="error">#FF453A</color> <!-- Apple Red -->
-    <color name="warning">#FF9F0A</color> <!-- Apple Orange -->
-    <color name="chip_bg">#21262D</color>
+    <color name="error">#FF453A</color> <!-- Apple System Red -->
+    <color name="warning">#FF9F0A</color> <!-- Apple System Orange -->
+    <color name="chip_bg">#1B222D</color>
     <color name="ic_launcher_bg">#06140C</color>
 </resources>

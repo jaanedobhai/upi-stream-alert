@@ -3,6 +3,7 @@ package com.upialert.app
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -12,6 +13,9 @@ import java.util.Locale
 
 class DonationAdapter(private val items: MutableList<DonationModel>) :
     RecyclerView.Adapter<DonationAdapter.ViewHolder>() {
+
+    private val appleEaseOut = PathInterpolator(0.23f, 1f, 0.32f, 1f)
+    private var lastAnimatedPosition = -1
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvAvatarInitial: TextView = view.findViewById(R.id.tvLogAvatarInitial)
@@ -44,6 +48,20 @@ class DonationAdapter(private val items: MutableList<DonationModel>) :
         } else {
             holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.error))
         }
+
+        if (position > lastAnimatedPosition) {
+            lastAnimatedPosition = position
+            val delay = (position.coerceAtMost(5) * 35L)
+            holder.itemView.alpha = 0f
+            holder.itemView.translationY = 16f
+            holder.itemView.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(delay)
+                .setDuration(220L)
+                .setInterpolator(appleEaseOut)
+                .start()
+        }
     }
 
     override fun getItemCount(): Int = items.size
@@ -54,12 +72,14 @@ class DonationAdapter(private val items: MutableList<DonationModel>) :
     }
 
     fun setItems(newItems: List<DonationModel>) {
+        lastAnimatedPosition = -1
         items.clear()
         items.addAll(newItems)
         notifyDataSetChanged()
     }
 
     fun clearAll() {
+        lastAnimatedPosition = -1
         items.clear()
         notifyDataSetChanged()
     }
