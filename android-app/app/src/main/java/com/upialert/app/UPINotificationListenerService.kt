@@ -129,24 +129,31 @@ class UPINotificationListenerService : NotificationListenerService() {
             val pkgs = active.map { it.packageName }.filter { it != applicationContext.packageName }.distinct()
             val now = System.currentTimeMillis()
             var matchedAny = false
+            var upiDiagSummary: String? = null
 
             for (sbn in active) {
                 if (sbn.packageName == applicationContext.packageName) continue
                 val ageMs = now - sbn.postTime
-                // Catch-up notifications from the last 5 minutes (handles ColorOS background kill/rebind)
                 if (ageMs <= 300_000L || manualScan) {
-                    if (processStatusBarNotification(sbn, fromActiveScan = true)) {
+                    val outcome = processStatusBarNotification(sbn, fromActiveScan = true)
+                    if (outcome.matched) {
                         matchedAny = true
+                    } else if (outcome.upiDiagnostic != null) {
+                        upiDiagSummary = outcome.upiDiagnostic
                     }
                 }
             }
 
             if (manualScan && !matchedAny) {
-                val pkgSummary = if (pkgs.isEmpty()) "none" else pkgs.joinToString(", ")
-                saveDiagnostic(
-                    "Active Shade Scan (${pkgs.size} apps)",
-                    "Visible packages: $pkgSummary"
-                )
+                if (upiDiagSummary != null) {
+                    saveDiagnostic("UPI Notification Inspected 🔍", upiDiagSummary)
+                } else {
+                    val pkgSummary = if (pkgs.isEmpty()) "none" else pkgs.joinToString(", ")
+                    saveDiagnostic(
+                        "Active Shade Scan (${pkgs.size} apps)",
+                        "No UPI notification text readable. Visible: $pkgSummary"
+                    )
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "scanActiveNotifications failed", e)
@@ -161,16 +168,23 @@ class UPINotificationListenerService : NotificationListenerService() {
         processStatusBarNotification(sbn, fromActiveScan = false)
     }
 
-    private fun processStatusBarNotification(sbn: StatusBarNotification, fromActiveScan: Boolean): Boolean {
-        val packageName = sbn.packageName ?: return false
-        if (packageName == applicationContext.packageName) return false
+    private data class ProcessOutcome(
+        val matched: Boolean,
+        val upiDiagnostic: String? = null
+    )
 
-        val notifUniqueKey = "${sbn.key}_${sbn.postTime}"
-        if (isNotificationAlreadyProcessed(notifUniqueKey)) {
-            return false
-        }
+    private fun isUpiOrBankPackage(pkg: String): Boolean {
+        val lowerPkg = pkg.lowercase(Locale.ROOT)
+        return lowerPkg.contains("npci") || lowerPkg.contains("bhim") ||
+            lowerPkg.contains("paisa") || lowerPkg.contains("gpay") ||
+            lowerPkg.contains("phonepe") || lowerPkg.contains("paytm") ||
+            lowerPkg.contains("cred") || lowerPkg.contains("upi") ||
+            lowerPkg.contains("amazon") || lowerPkg.contains("sms") ||
+            lowerPkg.contains("mms") || lowerPkg.contains("messaging") ||
+            lowerPkg.contains("bank")
+    }
 
-        val notification = sbn.notification ?: return false
+    private fun extractNotificationTexts(notification: Notification): Pair<String, String> {
         val extras = notification.extras ?: Bundle.EMPTY
 
         val title = extras.getCharSequence("android.title")?.toString() ?: ""
@@ -207,42 +221,72 @@ class UPINotificationListenerService : NotificationListenerService() {
             }
         } catch (_: Exception) {}
 
+        // Also scan any extra CharSequence/String keys dynamically in case OEM/app uses custom keys
+        val extraStrings = mutableListOf<String>()
+        val debugKeys = mutableListOf<String>()
+        try {
+            for (key in extras.keySet()) {
+                val value = extras.get(key)
+                when (value) {
+                    is CharSequence -> {
+                        val s = value.toString().trim()
+                        if (s.isNotEmpty() && !key.startsWith("android.appInfo") && !key.startsWith("android.template")) {
+                            extraStrings.add(s)
+                            debugKeys.add("$key='${s.take(40)}'")
+                        }
+                    }
+                    is Array<*> -> {
+                        debugKeys.add("$key=[arr:${value.size}]")
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
         val allParts = (listOf(title, bigTitle, text, bigText, subText, infoText, summaryText, tickerText) +
-            textLinesList + messagingTexts)
+            textLinesList + messagingTexts + extraStrings)
             .map { it.trim() }
             .filter { it.isNotBlank() }
             .distinct()
 
         val fullContent = allParts.joinToString(" ")
-        val lowerPkg = packageName.lowercase(Locale.ROOT)
+        val debugSummary = "cat=${notification.category ?: "none"} flags=${notification.flags} keys=[${debugKeys.joinToString("; ")}]"
+        return Pair(fullContent, debugSummary)
+    }
+
+    private fun processStatusBarNotification(sbn: StatusBarNotification, fromActiveScan: Boolean): ProcessOutcome {
+        val packageName = sbn.packageName ?: return ProcessOutcome(false)
+        if (packageName == applicationContext.packageName) return ProcessOutcome(false)
+
+        val notifUniqueKey = "${sbn.key}_${sbn.postTime}"
+        if (isNotificationAlreadyProcessed(notifUniqueKey)) {
+            return ProcessOutcome(false)
+        }
+
+        val notification = sbn.notification ?: return ProcessOutcome(false)
+        val extras = notification.extras ?: Bundle.EMPTY
+        val title = extras.getCharSequence("android.title")?.toString() ?: ""
+        val bigTitle = extras.getCharSequence("android.title.big")?.toString() ?: ""
+
+        val (fullContent, debugSummary) = extractNotificationTexts(notification)
         val lowerContent = fullContent.lowercase(Locale.ROOT)
+        val isUpiPkg = isUpiOrBankPackage(packageName)
 
         recordSeenPackage(packageName, fromActiveScan)
-
-        val isUpiOrBankPkg = lowerPkg.contains("npci") || lowerPkg.contains("bhim") ||
-            lowerPkg.contains("paisa") || lowerPkg.contains("gpay") ||
-            lowerPkg.contains("phonepe") || lowerPkg.contains("paytm") ||
-            lowerPkg.contains("cred") || lowerPkg.contains("upi") ||
-            lowerPkg.contains("amazon") || lowerPkg.contains("sms") ||
-            lowerPkg.contains("mms") || lowerPkg.contains("messaging") ||
-            lowerPkg.contains("bank")
 
         // Detect Android 15/16 Sensitive Notification Redaction
         val isRedacted = lowerContent.contains("sensitive notification content hidden") ||
             lowerContent.contains("sensitive content hidden") ||
             lowerContent.contains("notification content hidden") ||
-            (isUpiOrBankPkg && fullContent.isBlank())
+            (isUpiPkg && fullContent.isBlank())
 
         if (isRedacted) {
-            saveDiagnostic(
-                "Android 16 Privacy Redacted ⚠️",
-                "Pkg: $packageName — OS hid text. Turn OFF Settings → Notifications → Enhanced notifications & check BHIM lock-screen content."
-            )
-            Log.w(TAG, "Redacted notification from $packageName: $fullContent")
-            return false
+            val diagMsg = "Pkg: $packageName REDACTED by Android 16 ($debugSummary). Turn OFF Enhanced Notifications / check App Lock."
+            saveDiagnostic("Android 16 Privacy Redacted ⚠️", diagMsg)
+            Log.w(TAG, diagMsg)
+            return ProcessOutcome(false, upiDiagnostic = diagMsg)
         }
 
-        if (fullContent.isBlank()) return false
+        if (fullContent.isBlank()) return ProcessOutcome(false)
 
         Log.d(TAG, "Intercepted [$packageName]: $fullContent")
 
@@ -258,7 +302,7 @@ class UPINotificationListenerService : NotificationListenerService() {
             val lastSeen = recentPayments[dedupeKey] ?: 0L
             if (currentTime - lastSeen < 10000) {
                 Log.d(TAG, "Duplicate donation ignored: $dedupeKey")
-                return true
+                return ProcessOutcome(true)
             }
             recentPayments[dedupeKey] = currentTime
 
@@ -301,12 +345,13 @@ class UPINotificationListenerService : NotificationListenerService() {
                 }
                 sendBroadcast(intent)
             }
-            return true
-        } else if (isUpiOrBankPkg) {
-            val preview = if (fullContent.length > 90) fullContent.substring(0, 90) + "..." else fullContent
-            saveDiagnostic("Ignored [$packageName]", preview)
+            return ProcessOutcome(true)
+        } else if (isUpiPkg) {
+            val diagMsg = "Pkg: $packageName | Raw: '${fullContent.take(120)}' | $debugSummary"
+            saveDiagnostic("Ignored [$packageName]", diagMsg)
+            return ProcessOutcome(false, upiDiagnostic = diagMsg)
         }
-        return false
+        return ProcessOutcome(false)
     }
 
     private fun isNotificationAlreadyProcessed(key: String): Boolean {

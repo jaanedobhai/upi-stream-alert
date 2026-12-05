@@ -113,11 +113,17 @@ class MainActivity : AppCompatActivity() {
             val sysBars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
             )
+            binding.rootScroll.setPadding(
+                sysBars.left,
+                sysBars.top,
+                sysBars.right,
+                sysBars.bottom
+            )
             binding.rootContent.setPadding(
-                basePaddingH + sysBars.left,
-                basePaddingTop + sysBars.top,
-                basePaddingH + sysBars.right,
-                basePaddingBottom + sysBars.bottom
+                basePaddingH,
+                basePaddingTop,
+                basePaddingH,
+                basePaddingBottom
             )
             insets
         }
