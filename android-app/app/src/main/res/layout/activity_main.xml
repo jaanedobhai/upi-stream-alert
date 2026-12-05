@@ -46,11 +46,14 @@
 
                 <!-- Subtitle Active Status Pill -->
                 <LinearLayout
+                    android:id="@+id/layoutLiveStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="4dp">
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless">
 
                     <View
                         android:id="@+id/dotStatus"
@@ -235,15 +238,15 @@
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:text="⚡ Quick ₹100"
+                        android:text="⚡ ₹100 Test"
                         android:textAllCaps="false"
                         android:textColor="@color/background_dark"
                         android:textStyle="bold"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:layout_marginEnd="5dp"
                         app:cornerRadius="26dp"
                         app:backgroundTint="@color/primary" />
@@ -255,15 +258,15 @@
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:text="🎨 Custom"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:layout_marginStart="5dp"
                         app:cornerRadius="26dp"
                         app:strokeColor="@color/border_subtle"
@@ -453,6 +456,23 @@
                             android:textSize="11sp"
                             android:lineSpacingExtra="2dp"
                             android:layout_marginTop="3dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnScanActiveNotifs"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:layout_marginTop="10dp"
+                            android:text="🔍 Scan Active Notifications"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_primary"
+                            android:textStyle="bold"
+                            android:textSize="12sp"
+                            app:cornerRadius="20dp"
+                            app:strokeColor="@color/border_subtle"
+                            app:strokeWidth="1dp"
+                            app:backgroundTint="@color/card_bg" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

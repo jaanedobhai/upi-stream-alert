@@ -270,8 +270,11 @@ class MainActivity : AppCompatActivity() {
         val boundText = if (UPINotificationListenerService.isListenerConnected) "Bound ✅" else "Not Bound ⚠️"
         val diagStatus = prefs.getString("diag_status", "Waiting for UPI notification...")
         val diagDetail = prefs.getString("diag_detail", "Send a BHIM/UPI payment to verify Android 16 delivery.")
+        val eventCount = prefs.getInt("diag_event_count", 0)
+        val recentPkgs = prefs.getString("diag_recent_pkgs", "") ?: ""
+        val pkgInfo = if (recentPkgs.isNotBlank()) " ($recentPkgs)" else ""
         binding.tvDiagStatus.text = "Listener ($boundText): $diagStatus"
-        binding.tvDiagDetail.text = diagDetail
+        binding.tvDiagDetail.text = "$diagDetail\nEvents received by listener: $eventCount$pkgInfo"
     }
 
     private fun isNotificationServiceEnabled(): Boolean {
@@ -334,7 +337,30 @@ class MainActivity : AppCompatActivity() {
         applyApplePressFeedback(binding.btnQuickTest)
         applyApplePressFeedback(binding.btnCustomTest)
         applyApplePressFeedback(binding.btnSaveConfig)
+        applyApplePressFeedback(binding.btnScanActiveNotifs)
         applyApplePressFeedback(binding.headerServerSettings)
+
+        binding.layoutLiveStatus.setOnClickListener {
+            if (!isSettingsExpanded) {
+                toggleSettingsAccordion(true)
+            }
+        }
+
+        binding.btnScanActiveNotifs.setOnClickListener {
+            try {
+                val scanIntent = Intent(this, UPINotificationListenerService::class.java).apply {
+                    action = UPINotificationListenerService.ACTION_SCAN_ACTIVE
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(scanIntent)
+                } else {
+                    startService(scanIntent)
+                }
+                Toast.makeText(this, "Scanning active notifications...", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Listener not bound yet.", Toast.LENGTH_SHORT).show()
+            }
+        }
 
         // Permission Action
         binding.btnGrantPermission.setOnClickListener {

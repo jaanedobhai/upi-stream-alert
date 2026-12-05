@@ -70,9 +70,9 @@ object UPIParser {
      * - "Received Rs. 500.00 From: RAJUALIKHAN"
      */
     private fun parseBHIM(combined: String): ParseResult? {
-        // Pattern 1: Received/credited [payment of/with/by] (INR|₹|Rs) (amount) ... from[:] (NAME)
+        // Pattern 1: Received/credited [payment of/with/by/for/of] (INR|₹|Rs) (amount) ... from[:] (NAME)
         val p1 = Pattern.compile(
-            "(?:received|credited)\\s+(?:payment\\s+of\\s+|an\\s+amount\\s+of\\s+|with\\s+|by\\s+)?(?:INR|₹|Rs\\.?)\\s*([0-9,]+(?:\\.[0-9]{1,2})?).*?\\s+from:?\\s+([A-Za-z0-9\\s_.\\-]+?)(?:\\s*\\(|\\.\\s|\\.\\.\\.|\\.\\s*$|\\s+on\\s|\\s+via\\s|\\s+in\\s|\\s+for\\s|\\s*$)",
+            "(?:received|credited)\\s+(?:payment\\s+of\\s+|an\\s+amount\\s+of\\s+|with\\s+|by\\s+|for\\s+|of\\s+)?(?:INR|₹|Rs\\.?)\\s*([0-9,]+(?:\\.[0-9]{1,2})?).*?\\s+from:?\\s+([A-Za-z0-9\\s_.\\-]+?)(?:\\s*\\(|\\.\\s|\\.\\.\\.|\\.\\s*$|\\s+on\\s|\\s+via\\s|\\s+in\\s|\\s+for\\s|\\s*$)",
             Pattern.CASE_INSENSITIVE
         )
         val m1 = p1.matcher(combined)
