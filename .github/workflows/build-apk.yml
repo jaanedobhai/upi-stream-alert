@@ -47,7 +47,7 @@ jobs:
       working-directory: android-app
       run: |
         gradle wrapper --gradle-version 8.6
-        ./gradlew assembleRelease --stacktrace
+        ./gradlew testReleaseUnitTest assembleRelease --stacktrace
         "$ANDROID_HOME"/build-tools/*/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk || true
 
     - name: Upload APK Artifact
