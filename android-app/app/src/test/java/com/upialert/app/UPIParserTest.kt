@@ -9,14 +9,23 @@ class UPIParserTest {
 
     @Test
     fun parsesPhonePeHasSentToYourBankAccount() {
-        val res = UPIParser.parseNotification(
+        val res1 = UPIParser.parseNotification(
             UPIParser.PKG_PHONEPE,
             "Money received",
             "Money received RAJU ALI KHAN has sent ₹20 to your bank account State Bank of India-0614"
         )
-        assertNotNull(res)
-        assertEquals("Raju Ali Khan", res!!.username)
-        assertEquals(20.0, res.amount, 0.01)
+        assertNotNull(res1)
+        assertEquals("Raju Ali Khan", res1!!.username)
+        assertEquals(20.0, res1.amount, 0.01)
+
+        val res2 = UPIParser.parseNotification(
+            UPIParser.PKG_PHONEPE,
+            "Money received",
+            "RAJU ALI KHAN has sent ₹20 to your bank account State Bank of India-0614"
+        )
+        assertNotNull(res2)
+        assertEquals("Raju Ali Khan", res2!!.username)
+        assertEquals(20.0, res2.amount, 0.01)
     }
 
     @Test

@@ -20,7 +20,14 @@ object UPIParser {
     const val PKG_CRED = "com.dreamplug.androidapp"
 
     fun parseNotification(packageName: String, title: String?, text: String?): ParseResult? {
-        val combined = "${title ?: ""} ${text ?: ""}".replace(Regex("\\s+"), " ").trim()
+        val cleanTitle = (title ?: "").trim()
+        val cleanText = (text ?: "").trim()
+        val rawCombined = if (cleanTitle.isNotEmpty() && cleanText.lowercase(Locale.ROOT).startsWith(cleanTitle.lowercase(Locale.ROOT))) {
+            cleanText
+        } else {
+            "$cleanTitle $cleanText"
+        }
+        val combined = rawCombined.replace(Regex("\\s+"), " ").trim()
         if (combined.isEmpty()) return null
 
         val lower = combined.lowercase(Locale.ROOT)
@@ -44,9 +51,9 @@ object UPIParser {
             return null
         }
 
-        // Strip common notification title headers so sender names aren't polluted (e.g. "Money received RAJU ALI KHAN has sent ₹20...")
+        // Strip common notification title headers (including repeated ones) so sender names stay pure
         val body = combined.replaceFirst(
-            Regex("(?i)^(?:money\\s+received|payment\\s+received|credit\\s+alert|upi\\s+alert|payment\\s+alert|you\\s+received\\s+money|received\\s+money)[:\\s\\-!|]+"),
+            Regex("(?i)^(?:(?:money\\s+received|payment\\s+received|credit\\s+alert|upi\\s+alert|payment\\s+alert|you\\s+received\\s+money|received\\s+money)[:\\s\\-!|]+)+"),
             ""
         ).trim().ifEmpty { combined }
 
